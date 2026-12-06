@@ -99,4 +99,62 @@ void main() {
       expect(repo.consecutiveAbsentWeeks(4, DateTime(2026, 6, 1)), 0);
     },
   );
+
+  test('cleared, holiday and exam weekends do not count as absences', () {
+    // Six consecutive session weekends: Aug 1 .. Sep 5 2026.
+    final sats = [
+      DateTime(2026, 8, 1),
+      DateTime(2026, 8, 8),
+      DateTime(2026, 8, 15),
+      DateTime(2026, 8, 22),
+      DateTime(2026, 8, 29),
+      DateTime(2026, 9, 5),
+    ];
+    for (final sat in sats) {
+      repo.ensureSessionsForWeekend(sat, defaultTemplate(), tzOffsetHours: 8);
+    }
+    final latestSat = sats.last;
+
+    // Registered before the first weekend, never marked attendance.
+    addUser(1);
+    repo.raw.execute(
+      'UPDATE users SET created_at = ? WHERE id = ?',
+      ['2026-07-01 00:00:00', 1],
+    );
+    expect(repo.consecutiveAbsentWeeks(1, latestSat), 6);
+
+    // Aug 8 cleared through the empty-override path → no sessions.
+    repo.replaceScheduleOverride(
+      DateTime(2026, 8, 8),
+      const [],
+      tzOffsetHours: 8,
+    );
+    expect(repo.consecutiveAbsentWeeks(1, latestSat), 5);
+
+    // Aug 15 is a holiday week (Monday Aug 10).
+    repo.addHoliday(DateTime(2026, 8, 10), HolidayKind.middle);
+    expect(repo.consecutiveAbsentWeeks(1, latestSat), 4);
+
+    // Aug 22 falls inside an `exam` calendar week (Aug 17-23).
+    repo.saveCalendarYaml('2026-27', '''
+academic_year: 2026-27
+semester_1:
+  weeks:
+    - week: 1
+      type: teaching
+      start: 2026-08-10
+      end: 2026-08-16
+    - week: 2
+      type: exam
+      start: 2026-08-17
+      end: 2026-08-23
+semester_2:
+  weeks:
+    - week: 1
+      type: teaching
+      start: 2027-01-04
+      end: 2027-01-10
+''');
+    expect(repo.consecutiveAbsentWeeks(1, latestSat), 3);
+  });
 }

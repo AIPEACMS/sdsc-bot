@@ -311,6 +311,40 @@ void main() {
       expect(pickers(4), isEmpty);
     },
   );
+  test(
+    'clearing the first week sends no pick-again prompt',
+    () async {
+      final w = RollingWindow.forDate(config.toLocal(Config.nowUtc()));
+      final sat = w.sat0;
+      final satKey =
+          '${sat.year}-${sat.month.toString().padLeft(2, '0')}-'
+          '${sat.day.toString().padLeft(2, '0')}';
+      expect(repo.hasScheduledSessions(sat), isTrue);
+      expect(repo.availabilityForWeekend(sat).any((a) => a.userId == 2), isTrue);
+      await sendText(1, '/settime');
+      await sendCallback(1, 'settime-scope|temporary');
+      await sendCallback(1, 'settime-action|remove');
+      await sendCallback(1, 'settime-week|$satKey');
+      final count = repo.scheduleForWeekend(sat).length;
+      for (var i = 0; i < count; i++) {
+        await sendCallback(1, 'settime-remove|$i');
+      }
+      await sendCallback(1, 'settime-remove|done');
+      await sendCallback(1, 'settime|yes');
+      expect(repo.sessionsForWeekend(sat), isEmpty);
+      expect(repo.hasScheduledSessions(sat), isFalse);
+      expect(
+        [
+          for (final m in sent)
+            if ((m['text'] as String? ?? '').contains(
+              'sessions have been updated',
+            ))
+              m,
+        ],
+        isEmpty,
+      );
+    },
+  );
   test('remove sessions uses tick buttons and confirmation', () async {
     await sendText(1, '/settime');
     await sendCallback(1, 'settime-scope|persistent');

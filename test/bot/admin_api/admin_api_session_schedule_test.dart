@@ -381,4 +381,60 @@ void main() {
       expect(harness.repo.allocationsForWeekend(saturday), isEmpty);
     },
   );
+
+  test('temporary rewrite clears every session of a week', () async {
+    const week = '2026-11-07';
+    final (beforeStatus, beforeRaw) = await harness.call(
+      'POST',
+      '/api/session-schedule/read',
+      body: {'scope': 'temporary', 'week': week},
+    );
+    expect(beforeStatus, 200, reason: '$beforeRaw');
+    expect((beforeRaw as Map)['rows'], isNotEmpty);
+    expect(beforeRaw['sessions'], isNotEmpty);
+    expect(beforeRaw['hasOverride'], isFalse);
+
+    final body = {
+      'scope': 'temporary',
+      'week': week,
+      'action': 'rewrite',
+      'rows': <Object>[],
+    };
+    final (previewStatus, previewRaw) = await harness.call(
+      'POST',
+      '/api/session-schedule/preview',
+      body: body,
+    );
+    expect(previewStatus, 200, reason: '$previewRaw');
+    expect((previewRaw as Map)['after'], isEmpty);
+
+    final (commitStatus, commitRaw) = await harness.call(
+      'POST',
+      '/api/session-schedule/commit',
+      body: body,
+    );
+    expect(commitStatus, 200, reason: '$commitRaw');
+    expect((commitRaw as Map)['saved'], isTrue);
+
+    final (afterStatus, afterRaw) = await harness.call(
+      'POST',
+      '/api/session-schedule/read',
+      body: {'scope': 'temporary', 'week': week},
+    );
+    expect(afterStatus, 200, reason: '$afterRaw');
+    expect((afterRaw as Map)['rows'], isEmpty);
+    expect(afterRaw['sessions'], isEmpty);
+    expect(afterRaw['hasOverride'], isTrue);
+
+    final (recurringStatus, recurringRaw) = await harness.call(
+      'POST',
+      '/api/session-schedule/preview',
+      body: {'scope': 'recurring', 'action': 'rewrite', 'rows': <Object>[]},
+    );
+    expect(recurringStatus, 400, reason: '$recurringRaw');
+    expect(
+      (recurringRaw as Map)['error'],
+      'schedule cannot be empty',
+    );
+  });
 }
