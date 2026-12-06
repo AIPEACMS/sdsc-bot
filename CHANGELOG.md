@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- An admin can clear every session from one date, leaving that date with no
+  sessions. The repeating weekly template must stay non-empty, and an
+  explicitly cleared date stays cleared when the template is later edited.
+
+### Fixed
+
+- A two-week group whose first week has no sessions no longer sends a picking
+  prompt or a reminder for that group.
+- The four-week absence count ignores cleared, holiday, and exam weeks.
+
 ## [4.15.2] - 2026-11-14
 
 ### Changed
