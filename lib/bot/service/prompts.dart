@@ -55,6 +55,10 @@ extension CycleServicePrompts on CycleService {
 
   /// Sends the availability picker for [window] to every prompt target.
   Future<void> sendPrompts(RollingWindow w) async {
+    if (!repo.hasScheduledSessions(w.sat0)) {
+      LogRing.log('prompt: skipped, first week has no sessions');
+      return;
+    }
     var failures = 0;
     var suppressed = 0;
     final today = config.toLocal(Config.nowUtc());
@@ -96,6 +100,10 @@ extension CycleServicePrompts on CycleService {
 
   /// Reminds the bundle's non-responders (and not the quiet).
   Future<void> sendReminders(RollingWindow w) async {
+    if (!repo.hasScheduledSessions(w.sat0)) {
+      LogRing.log('remind: skipped, first week has no sessions');
+      return;
+    }
     var failures = 0;
     var suppressed = 0;
     final today = config.toLocal(Config.nowUtc());

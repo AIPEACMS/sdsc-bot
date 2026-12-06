@@ -184,6 +184,11 @@ extension RepoSessions on Repo {
         .toList();
   }
 
+  /// Whether [sat]'s weekend has any scheduled session, read from the
+  /// schedule rather than from the generated session rows so it is valid
+  /// before the sessions exist.
+  bool hasScheduledSessions(DateTime sat) => scheduleForWeekend(sat).isNotEmpty;
+
   /// Replaces the whole template (transactional). [rows] must be non-empty.
   void replaceScheduleTemplate(List<ScheduleSlot> rows) {
     final tx = raw;

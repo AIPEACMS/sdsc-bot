@@ -16,7 +16,7 @@ extension SetTimeValidation on SetTime {
         ? repo.scheduleForWeekend(draft.targetSaturday!)
         : repo.scheduleTemplate();
     final after = _applyDraft(before, draft);
-    if (after.isEmpty) {
+    if (after.isEmpty && !_clearsWeek(draft, after)) {
       await ctx.reply(
         'That change would leave the schedule empty. The activity list is unchanged.',
       );
@@ -194,11 +194,18 @@ extension SetTimeValidation on SetTime {
       sb.writeln('Before change:');
       _writeRows(sb, before);
       sb.writeln('\nAfter change:');
-      sb.writeln(
-        'Week ${_calendarWeekLabel(sat)} '
-        'will be updated to:',
-      );
-      _writeRows(sb, after);
+      if (after.isEmpty) {
+        sb.writeln(
+          'Week ${_calendarWeekLabel(sat)} '
+          'will have no sessions (none).',
+        );
+      } else {
+        sb.writeln(
+          'Week ${_calendarWeekLabel(sat)} '
+          'will be updated to:',
+        );
+        _writeRows(sb, after);
+      }
     } else {
       sb.writeln('Before change:');
       _writeRows(sb, before);
@@ -222,6 +229,13 @@ extension SetTimeValidation on SetTime {
     );
     return sb.toString().trimRight();
   }
+
+  /// Only a temporary removal may leave a week with no sessions; the
+  /// recurring template must always keep at least one.
+  bool _clearsWeek(_Draft draft, List<ScheduleSlot> after) =>
+      after.isEmpty &&
+      draft.scope == _SetTimeScope.temporary &&
+      draft.action == _SetTimeAction.remove;
 
   List<(User, Session)> _allocationsAffected(
     _Draft draft,

@@ -78,6 +78,10 @@ class Repo extends _RepoBase {
   static const activeOutreachRouteKeys = defaultActiveOutreachRouteKeys;
   final Set<void Function()> _sessionReminderWorkListeners = {};
 
+  /// Parsed latest calendar, cached so the absence loop does not reparse YAML.
+  CalendarYear? _calendarCache;
+  bool _calendarCacheLoaded = false;
+
   Repo(super.db);
 
   void addSessionReminderWorkListener(void Function() listener) =>

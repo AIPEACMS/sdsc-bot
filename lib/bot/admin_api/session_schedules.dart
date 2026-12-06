@@ -133,7 +133,7 @@ extension AdminApiSessionSchedules on AdminApi {
         ? repo.scheduleTemplate()
         : repo.scheduleForWeekend(week!);
     final after = _mutatedSchedule(before, rows, action);
-    if (after.isEmpty) {
+    if (scope != 'temporary' && after.isEmpty) {
       return (400, {'ok': false, 'error': 'schedule cannot be empty'});
     }
     if (action == 'remove' && after.length == before.length) {
@@ -216,7 +216,9 @@ extension AdminApiSessionSchedules on AdminApi {
         ),
       );
     }
-    if (action != 'remove' && rows.isEmpty) {
+    if (rows.isEmpty &&
+        action != 'remove' &&
+        (action == 'add' || scope != 'temporary')) {
       return (null, 'schedule cannot be empty');
     }
     return ((scope as String, week, action as String, rows), null);
@@ -242,7 +244,7 @@ extension AdminApiSessionSchedules on AdminApi {
         {'ok': false, 'error': 'none of those sessions exists in the schedule'},
       );
     }
-    if (after.isEmpty) {
+    if (scope != 'temporary' && after.isEmpty) {
       return (400, {'ok': false, 'error': 'schedule cannot be empty'});
     }
     final allocations = _removedAllocations(scope, week, after);
@@ -258,6 +260,11 @@ extension AdminApiSessionSchedules on AdminApi {
       final window = scheduleRuntime.window(now);
       for (final sat in window.weekends) {
         if (_weekLocked(sat, now)) continue;
+        // A week the admin cleared explicitly stays empty instead of being
+        // rebuilt from the new template.
+        if (repo.getSetting('schedule_override_empty_${_apiDay(sat)}') == '1') {
+          continue;
+        }
         // Reconcile by identity to preserve allocations and availability on
         // retained sessions; removing the override restores template behavior.
         repo.replaceScheduleOverride(

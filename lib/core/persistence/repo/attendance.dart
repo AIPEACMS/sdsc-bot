@@ -97,8 +97,9 @@ WHERE a.user_id = ? AND a.attended = 1
 
   /// The number of consecutive session weekends up to [latestSat] in which
   /// [userId] had no positive attendance, counting backward from [latestSat].
-  /// An attended weekend resets the streak; holiday weeks neither count nor
-  /// reset; weekends before the member registered do not count.
+  /// An attended weekend resets the streak; cleared, holiday and exam weeks
+  /// neither count nor reset; weekends before the member registered do not
+  /// count.
   int consecutiveAbsentWeeks(int userId, DateTime latestSat) {
     final weekends = raw
         .select(
@@ -138,8 +139,12 @@ WHERE a.user_id = ? AND a.attended = 1
       if (registeredAt != null && !sat.isAfter(registeredAt)) break;
       // Attended → the streak ends here.
       if (attended.contains(_dayKey(sat))) break;
-      // Holiday weeks neither count nor reset the streak.
-      if (holidayOn(sat) != null) continue;
+      // A cleared weekend had no sessions to attend: neither count nor reset.
+      if (getSetting('schedule_override_empty_${_dayKey(sat)}') == '1') {
+        continue;
+      }
+      // Holiday and exam weeks neither count nor reset the streak.
+      if (holidayOn(sat) != null || examWeekOn(sat)) continue;
       streak++;
     }
     return streak;
@@ -320,6 +325,7 @@ ON CONFLICT(academic_year) DO UPDATE SET
 ''',
       [academicYear, yaml, _fmt(Config.nowUtc())],
     );
+    _calendarCacheLoaded = false;
   }
 
   /// Deletes all holiday rows derived from calendars (week_start >= [from]).
@@ -339,5 +345,32 @@ ON CONFLICT(academic_year) DO UPDATE SET
     } catch (_) {
       return null;
     }
+  }
+
+  /// [latestCalendarYear] parsed once and reused by the absence loop; cleared
+  /// whenever [saveCalendarYaml] stores a new calendar.
+  CalendarYear? _cachedCalendar() {
+    if (!_calendarCacheLoaded) {
+      _calendarCache = latestCalendarYear();
+      _calendarCacheLoaded = true;
+    }
+    return _calendarCache;
+  }
+
+  /// True when [date] falls inside a calendar week typed `exam`.
+  bool examWeekOn(DateTime date) {
+    final year = _cachedCalendar();
+    if (year == null) return false;
+    final day = DateTime(date.year, date.month, date.day);
+    for (final semester in year.semesters) {
+      for (final week in semester.weeks) {
+        if (week.type == 'exam' &&
+            !day.isBefore(week.start) &&
+            !day.isAfter(week.end)) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 }

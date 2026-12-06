@@ -7,7 +7,7 @@ extension SetTimePersistence on SetTime {
     final now = config.toLocal(Config.nowUtc());
     final w = scheduleRuntime.window(now);
     final rows = draft.afterRows;
-    if (rows == null || rows.isEmpty) {
+    if (rows == null || (rows.isEmpty && !_clearsWeek(draft, rows))) {
       await ctx.editMessageText(
         '⚠️ Nothing was saved — the activity list is unchanged.',
         replyMarkup: null,
@@ -40,8 +40,14 @@ extension SetTimePersistence on SetTime {
         );
         return;
       }
-      for (final a in repo.availabilityForWeekend(sat)) {
-        if (a.available) affected.add(a.userId);
+      // A cleared week that opens the current group has nobody left to pick:
+      // do not collect affected members, so no "pick again" prompt goes out.
+      // Allocation-removal notices are unaffected.
+      final clearsFirstWeek = rows.isEmpty && sat == w.sat0;
+      if (!clearsFirstWeek) {
+        for (final a in repo.availabilityForWeekend(sat)) {
+          if (a.available) affected.add(a.userId);
+        }
       }
       repo.replaceScheduleOverride(
         sat,
