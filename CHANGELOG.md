@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [4.16.0] - 2026-12-06
+
 ### Added
 
 - An admin can clear every session from one date, leaving that date with no
@@ -17,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A two-week group whose first week has no sessions no longer sends a picking
   prompt or a reminder for that group.
 - The four-week absence count ignores cleared, holiday, and exam weeks.
+- Scheduling milestones use the same clock as the configured times, so they
+  stay correct on hosts that are not set to UTC.
 
 ## [4.15.2] - 2026-11-14
 
