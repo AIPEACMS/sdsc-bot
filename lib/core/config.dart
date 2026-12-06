@@ -146,6 +146,22 @@ class Config {
   static String? _nonEmpty(String value) => value.isEmpty ? null : value;
 
   /// Converts a UTC instant to local wall-clock time for scheduling decisions.
+  ///
+  /// The result is a naive local wall clock, matching the `DateTime(...)` values
+  /// the schedule builds; a UTC-flagged value would fold the host offset in
+  /// again whenever the two are compared.
   DateTime toLocal(DateTime utc) =>
-      utc.toUtc().add(Duration(hours: timezoneOffsetHours));
+      wallClock(utc.toUtc().add(Duration(hours: timezoneOffsetHours)));
+
+  /// Re-labels [value] as a naive local wall clock, keeping its components.
+  static DateTime wallClock(DateTime value) => DateTime(
+    value.year,
+    value.month,
+    value.day,
+    value.hour,
+    value.minute,
+    value.second,
+    value.millisecond,
+    value.microsecond,
+  );
 }

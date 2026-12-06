@@ -227,9 +227,11 @@ class Scheduler {
             timezoneOffsetHours: config.timezoneOffsetHours,
           )
           .map(
-            (recipient) => sessionReminderDueAt(
-              recipient.$2,
-              timezoneOffsetHours: config.timezoneOffsetHours,
+            (recipient) => Config.wallClock(
+              sessionReminderDueAt(
+                recipient.$2,
+                timezoneOffsetHours: config.timezoneOffsetHours,
+              ),
             ),
           ),
       if (retryUtc != null) config.toLocal(retryUtc),
